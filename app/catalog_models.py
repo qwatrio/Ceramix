@@ -1,8 +1,4 @@
-"""Additional catalog and administration tables from the supplied ERD.
-
-The operational tables in app.models remain the source of truth for live batches,
-users, and products. These tables add recipe, material, route, order and lab data.
-"""
+"""Catalog tables matching the supplied ERD."""
 
 from datetime import datetime
 from typing import Any
@@ -17,7 +13,6 @@ from app.db import Base
 
 class Department(Base):
     __tablename__ = "departments"
-
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     name: Mapped[str] = mapped_column(String(120), unique=True)
     address: Mapped[str | None] = mapped_column(String(250), nullable=True)
@@ -25,7 +20,6 @@ class Department(Base):
 
 class Role(Base):
     __tablename__ = "roles"
-
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     name: Mapped[str] = mapped_column(String(80), unique=True)
     description: Mapped[str] = mapped_column(Text, default="")
@@ -34,29 +28,31 @@ class Role(Base):
 
 class SystemSetting(Base):
     __tablename__ = "system_settings"
-
     key: Mapped[str] = mapped_column(String(100), primary_key=True)
     value: Mapped[Any] = mapped_column(JSONB, default=dict)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
 
+class Status(Base):
+    __tablename__ = "statuses"
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    name: Mapped[str] = mapped_column(String(80), unique=True)
+
+
 class Collection(Base):
     __tablename__ = "collections"
-
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     name: Mapped[str] = mapped_column(String(120), unique=True)
 
 
 class TileType(Base):
     __tablename__ = "tile_types"
-
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     name: Mapped[str] = mapped_column(String(120), unique=True)
 
 
 class TileFormat(Base):
     __tablename__ = "tile_formats"
-
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     name: Mapped[str] = mapped_column(String(80), unique=True)
     width: Mapped[float] = mapped_column(Float)
@@ -66,35 +62,30 @@ class TileFormat(Base):
 
 class SurfaceType(Base):
     __tablename__ = "surface_types"
-
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     name: Mapped[str] = mapped_column(String(120), unique=True)
 
 
 class Color(Base):
     __tablename__ = "colors"
-
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     name: Mapped[str] = mapped_column(String(80), unique=True)
 
 
 class RawMaterialType(Base):
     __tablename__ = "raw_material_types"
-
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     name: Mapped[str] = mapped_column(String(100), unique=True)
 
 
 class AdditiveType(Base):
     __tablename__ = "additive_types"
-
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     name: Mapped[str] = mapped_column(String(100), unique=True)
 
 
 class RawMaterial(Base):
     __tablename__ = "raw_materials"
-
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     name: Mapped[str] = mapped_column(String(160), unique=True)
     raw_material_type_id: Mapped[UUID | None] = mapped_column(ForeignKey("raw_material_types.id"), nullable=True)
@@ -105,7 +96,6 @@ class RawMaterial(Base):
 
 class Recipe(Base):
     __tablename__ = "recipes"
-
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     name: Mapped[str] = mapped_column(String(160), unique=True)
     description: Mapped[str] = mapped_column(Text, default="")
@@ -117,7 +107,6 @@ class Recipe(Base):
 class RecipeComponent(Base):
     __tablename__ = "recipe_components"
     __table_args__ = (UniqueConstraint("recipe_id", "raw_material_id"),)
-
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     recipe_id: Mapped[UUID] = mapped_column(ForeignKey("recipes.id", ondelete="CASCADE"), index=True)
     raw_material_id: Mapped[UUID] = mapped_column(ForeignKey("raw_materials.id"))
@@ -127,7 +116,6 @@ class RecipeComponent(Base):
 
 class RecipeVersion(Base):
     __tablename__ = "recipe_versions"
-
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     recipe_id: Mapped[UUID] = mapped_column(ForeignKey("recipes.id", ondelete="CASCADE"), index=True)
     version_number: Mapped[int] = mapped_column(Integer)
@@ -137,7 +125,6 @@ class RecipeVersion(Base):
 
 class Step(Base):
     __tablename__ = "steps"
-
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     name: Mapped[str] = mapped_column(String(120), unique=True)
     description: Mapped[str] = mapped_column(Text, default="")
@@ -145,7 +132,6 @@ class Step(Base):
 
 class TechCard(Base):
     __tablename__ = "tech_cards"
-
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     recipe_id: Mapped[UUID | None] = mapped_column(ForeignKey("recipes.id"), nullable=True)
     name: Mapped[str] = mapped_column(String(160), unique=True)
@@ -157,7 +143,6 @@ class TechCard(Base):
 class TechCardStep(Base):
     __tablename__ = "tech_card_step_lists"
     __table_args__ = (UniqueConstraint("tech_card_id", "sequence"),)
-
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     tech_card_id: Mapped[UUID] = mapped_column(ForeignKey("tech_cards.id", ondelete="CASCADE"), index=True)
     step_id: Mapped[UUID] = mapped_column(ForeignKey("steps.id"))
@@ -170,7 +155,6 @@ class TechCardStep(Base):
 
 class Order(Base):
     __tablename__ = "orders"
-
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     product_id: Mapped[UUID] = mapped_column(ForeignKey("products.id"), index=True)
     name: Mapped[str] = mapped_column(String(160))
@@ -182,7 +166,6 @@ class Order(Base):
 class BatchRawMaterial(Base):
     __tablename__ = "batch_raw_material_lists"
     __table_args__ = (UniqueConstraint("batch_id", "raw_material_id"),)
-
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     batch_id: Mapped[UUID] = mapped_column(ForeignKey("production_batches.id", ondelete="CASCADE"), index=True)
     raw_material_id: Mapped[UUID] = mapped_column(ForeignKey("raw_materials.id"))
@@ -191,10 +174,10 @@ class BatchRawMaterial(Base):
 
 class LabTest(Base):
     __tablename__ = "lab_tests"
-
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     product_id: Mapped[UUID] = mapped_column(ForeignKey("products.id"), index=True)
     batch_id: Mapped[UUID | None] = mapped_column(ForeignKey("production_batches.id", ondelete="SET NULL"), nullable=True)
+    user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     measurement_result: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     status: Mapped[str] = mapped_column(String(30), default="pending")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -202,7 +185,6 @@ class LabTest(Base):
 
 class Report(Base):
     __tablename__ = "reports"
-
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
     order_id: Mapped[UUID | None] = mapped_column(ForeignKey("orders.id"), nullable=True)
